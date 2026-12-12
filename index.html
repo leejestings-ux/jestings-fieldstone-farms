@@ -351,7 +351,7 @@ tr.dup td{opacity:.62}
 .sync.off{background:#FBEDEB;color:#9A3B2E}.sync.off i{background:#C9553F;box-shadow:0 0 0 3px rgba(201,85,63,.15)}
 .sync.local{background:#F2F1EE;color:#6B675F}.sync.local i{background:#A8A39A;box-shadow:none}
 @keyframes ffp{50%{opacity:.35}}
-@media (max-width:760px){.sync{height:28px;padding:0 10px;font-size:11px;margin-right:4px}.sync span{max-width:64px;overflow:hidden;text-overflow:clip}}
+@media (max-width:760px){.sync{height:28px;padding:0 10px;font-size:11px;margin-right:4px}.sync .sx{display:none}}
 </style></head><body>
 <header class="top"><div class="wrap">
   <div class="brand"><div class="mark">F</div><div><h1>Fieldstone Farms <em>Buyer Desk</em></h1><div class="sub">Franklin, TN 37069 · Prepared for Jake &amp; Olivia</div></div></div>
@@ -456,8 +456,8 @@ function J(v){return JSON.stringify(v===undefined?null:v)}
 function nameOf(k){return k.indexOf('n/')===0?'notes':k.indexOf('h/')===0?'hoa':k}
 function hdr(x){var h={'apikey':CFG.key,'Content-Type':'application/json','x-ff-room':room};for(var k in x)h[k]=x[k];return h}
 function pill(s){state=s;var el=document.getElementById('syncPill');if(!el)return;el.className='sync '+s;
-  var t={ok:'Synced \u00B7 Jake &amp; Olivia',saving:'Saving\u2026',off:'Offline \u00B7 will retry',local:'Local only'}[s];
-  el.innerHTML='<i></i><span>'+t+'</span>';
+  var t={ok:['Synced',' \u00B7 Jake &amp; Olivia'],saving:['Saving\u2026',''],off:['Offline',' \u00B7 will retry'],local:['Local only','']}[s];
+  el.innerHTML='<i></i><span>'+t[0]+'<span class="sx">'+t[1]+'</span></span>';
   el.title=s==='local'?'Open the shared link (with ?room=) to sync with Jake & Olivia':s==='off'?'Changes are kept on this device and will sync when the connection returns':'Votes, notes, budgets, HOA overrides, agent scorecard and MLS imports sync between Jake & Olivia'}
 function backup(){if(!room)return;try{localStorage.setItem(BK,JSON.stringify(cache))}catch(e){}}
 function assemble(name){
