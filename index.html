@@ -352,12 +352,35 @@ tr.dup td{opacity:.62}
 .sync.local{background:#F2F1EE;color:#6B675F}.sync.local i{background:#A8A39A;box-shadow:none}
 @keyframes ffp{50%{opacity:.35}}
 @media (max-width:760px){.sync{height:28px;padding:0 10px;font-size:11px;margin-right:4px}.sync .sx{display:none}}
+
+.hw{position:fixed;inset:0;z-index:200;display:none;align-items:center;justify-content:center;padding:20px}
+.hw.on{display:flex}
+.hwscrim{position:absolute;inset:0;background:rgba(24,24,27,.42);backdrop-filter:blur(2px)}
+.hwbox{position:relative;width:100%;max-width:640px;max-height:calc(100vh - 40px);display:flex;flex-direction:column;background:var(--card);border:1px solid var(--line);border-radius:18px;box-shadow:var(--sh2);overflow:hidden}
+.hwx{position:absolute;top:10px;right:10px;width:44px;height:44px;border-radius:50%;border:0;background:transparent;color:var(--mute);display:flex;align-items:center;justify-content:center;cursor:pointer}
+.hwx:hover{background:var(--line2);color:var(--ink)}.hwx svg{width:20px;height:20px}
+.hwhd{padding:24px 64px 8px 26px;background:linear-gradient(180deg,#F8F7F4,#fff)}
+.hwkick{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--green2)}
+.hwhd h3{font-family:var(--serif);font-weight:500;font-size:26px;line-height:1.15;margin:6px 0 0;color:var(--ink)}
+.hwhd p{margin:8px 0 0;color:var(--mute);font-size:13px}
+.hwbd{padding:14px 26px 8px;overflow-y:auto;-webkit-overflow-scrolling:touch;display:grid;gap:10px}
+.hwstep{display:grid;grid-template-columns:34px 1fr;gap:14px;padding:14px 16px;border:1px solid var(--line2);border-radius:var(--r);background:#FCFBF9}
+.hwn{width:34px;height:34px;border-radius:50%;background:var(--green);color:#fff;font-weight:700;font-size:15px;display:flex;align-items:center;justify-content:center}
+.hwstep h4{margin:5px 0 4px;font-size:15px;font-weight:700;color:var(--ink)}
+.hwstep p{margin:0;font-size:13.5px;line-height:1.55;color:var(--mute)}.hwstep b{color:var(--ink);font-weight:600}
+.hwtip{margin:4px 0 6px;padding:12px 14px;border-radius:12px;background:var(--greenbg);color:var(--green);font-size:13px;line-height:1.5}
+.hwtip code{font-size:12px;background:#fff;padding:1px 6px;border-radius:6px;border:1px solid #D4E3DC}
+.hwft{display:flex;justify-content:flex-end;padding:14px 26px;border-top:1px solid var(--line);background:#FCFBF9}
+.hwgo{min-height:44px;padding:0 20px}
+.howbtn .q{display:inline-flex;width:18px;height:18px;border-radius:50%;border:1.6px solid currentColor;align-items:center;justify-content:center;font-size:11px;font-weight:700;line-height:1}
+@media (max-width:760px){.hw{padding:0;align-items:flex-end}.hwbox{max-width:none;max-height:92vh;border-radius:18px 18px 0 0}.hwhd{padding:20px 60px 6px 18px}.hwhd h3{font-size:22px}.hwbd{padding:12px 16px 6px}.hwstep{grid-template-columns:30px 1fr;gap:12px;padding:12px}.hwn{width:30px;height:30px;font-size:14px}.hwft{padding:12px 16px calc(12px + env(safe-area-inset-bottom))}.hwgo{width:100%;justify-content:center}.howbtn{min-width:44px;min-height:44px;justify-content:center;padding:0 10px}}
 </style></head><body>
 <header class="top"><div class="wrap">
   <div class="brand"><div class="mark">F</div><div><h1>Fieldstone Farms <em>Buyer Desk</em></h1><div class="sub">Franklin, TN 37069 · Prepared for Jake &amp; Olivia</div></div></div>
   <div class="sp"></div>
   <div class="src"><span class="dot"></span><span>Realtracs MLS data · as of Dec 11, 2026</span></div>
   <span class="sync" id="syncPill"><i></i><span>Connecting…</span></span>
+  <button class="btn howbtn" id="howBtn" title="How to use this dashboard" aria-label="How to use"><span class="q">?</span><span class="bl">How to use</span></button>
   <button class="btn" id="importBtn" title="Import MLS Export (CSV)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg><span class="bl">Import MLS CSV</span></button>
   <button class="btn primary" id="shortBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21s-7-4.4-9.3-9C1.2 8.6 3.4 5 7 5c2 0 3.4 1.1 5 3 1.6-1.9 3-3 5-3 3.6 0 5.8 3.6 4.3 7-2.3 4.6-9.3 9-9.3 9z"/></svg><span class="bl">Shortlist</span><span class="pill-count num" id="shortCt">0</span></button>
 </div></header>
@@ -966,4 +989,29 @@ window.FF_APPLY=function(names){var has=function(n){return names.indexOf(n)>-1};
 };
 window.FF={open:openDrawer,setView:setView,state:S,openModal:openModal,setOffer:function(p){offerPct=p;renderOffer()},notes:notes,save:function(){LS.set('notes',notes);renderCompare()}};
 })();
-</script></body></html>
+</script><div class="hw" id="howto" role="dialog" aria-modal="true" aria-labelledby="hwT" aria-hidden="true"><div class="hwscrim" data-hwclose></div><div class="hwbox">
+  <button class="hwx" data-hwclose aria-label="Close guide"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  <div class="hwhd"><div class="hwkick">How to use</div><h3 id="hwT">Welcome to Your Fieldstone Farms Buyer Desk</h3><p>Built for Jake &amp; Olivia · Everything syncs automatically with this private link</p></div>
+  <div class="hwbd">
+    <div class="hwstep"><div class="hwn">1</div><div><h4>Dial in your monthly budget</h4><p>Adjust down payment (default 20%), interest rate, 15/30-yr term, or max monthly budget at the top (tap <b>Edit</b> on a phone). Monthly costs update live across every home, including Franklin + Williamson County property taxes, HOA, estimated insurance, and PMI under 20% down.</p></div></div>
+    <div class="hwstep"><div class="hwn">2</div><div><h4>Spot real deals &amp; test offers</h4><p>Deal Score compares a home’s $/sq ft only against at least 3 size-matched Fieldstone Farms sales (±25% sq ft). Outliers show “No value call.” Click any home or past sale to check matched comps, edit its HOA, and slide <b>“What if I offer $X?”</b> (seller credits subtract from cash to close).</p></div></div>
+    <div class="hwstep"><div class="hwn">3</div><div><h4>Vote, compare &amp; take tour notes together</h4><p>Heart favorites, mark <b>Must See / Maybe / Pass</b>, cast separate <b>Jake &amp; Olivia votes</b>, add tour notes, and enter <b>fix-up budgets</b> in <b>Saved &amp; Notes</b> or <b>Compare</b>. Bookmark this private link on both phones. Changes sync automatically every few seconds.</p></div></div>
+    <div class="hwstep"><div class="hwn">4</div><div><h4>Track agents &amp; keep listings fresh</h4><p>Use <b>Agents</b> to score realtors you interview. Click <b>Import MLS CSV</b> anytime to drop in a fresh Redfin or RealTracs CSV export and update the shared workspace for both of you.</p></div></div>
+    <div class="hwtip"><b>Quick tip:</b> Bookmark this exact link (<code>?room=...</code>) on your phone home screen. Anyone without the link can’t see your notes or votes.</div>
+  </div>
+  <div class="hwft"><button class="btn primary hwgo" data-hwclose>Got it, start browsing</button></div>
+</div></div>
+<script>
+(function(){
+var el=document.getElementById('howto'),last=null;
+function seen(){try{return localStorage.getItem('ff_howto_seen')==='1'}catch(e){return false}}
+function open(){last=document.activeElement;el.classList.add('on');el.setAttribute('aria-hidden','false');document.body.style.overflow='hidden';setTimeout(function(){var b=el.querySelector('.hwgo');if(b)b.focus()},30)}
+function close(){if(!el.classList.contains('on'))return;el.classList.remove('on');el.setAttribute('aria-hidden','true');document.body.style.overflow='';try{localStorage.setItem('ff_howto_seen','1')}catch(e){}if(last&&last.focus)try{last.focus()}catch(e){}}
+el.addEventListener('click',function(e){if(e.target.closest('[data-hwclose]'))close()});
+document.addEventListener('keydown',function(e){if(e.key==='Escape'&&el.classList.contains('on')){e.stopPropagation();close()}},true);
+var hb=document.getElementById('howBtn');if(hb)hb.addEventListener('click',open);
+window.FF_HOWTO={open:open,close:close};
+if(!seen())window.addEventListener('load',function(){setTimeout(open,600)});
+})();
+</script>
+</body></html>
