@@ -234,6 +234,17 @@ textarea.note:focus{border-color:var(--green);background:#fff}
 .hl td{background:#FBFAF6}
 .empty{background:#fff;border:1px dashed #D5CFC3;border-radius:16px;padding:60px;text-align:center;color:var(--mute);margin-top:22px}
 .saved{font-size:12px;color:var(--green);font-weight:600}
+.lrn{margin-top:34px;background:#fff;border:1px solid var(--line);border-radius:18px;padding:22px}
+.lrn h3{font-family:var(--serif);font-weight:500;font-size:24px;margin:0;color:var(--ink)}.lrn h3 span{font-size:15px;color:var(--mute);font-family:inherit}
+.lrn>p{color:var(--mute);margin:6px 0 16px;font-size:14px;line-height:1.5}
+.lrnempty{border:1px dashed #D5CFC3;border-radius:14px;padding:26px;text-align:center;color:var(--mute);font-size:14px;line-height:1.55}.lrnempty b{color:var(--ink)}
+.lrcard{border:1px solid var(--line);border-radius:14px;padding:16px;margin-top:12px}
+.lrhd{display:flex;flex-wrap:wrap;gap:8px;align-items:baseline;justify-content:space-between}.lrhd .addr{font-weight:700;font-size:16px;cursor:pointer}
+.lrwhy{display:flex;gap:6px;flex-wrap:wrap}.lrwhy span{font-size:11px;font-weight:700;padding:3px 8px;border-radius:99px;background:var(--greenbg);color:var(--green)}
+.lrst{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:12px}.lrst div{background:#FAF8F4;border-radius:10px;padding:10px 12px;font-size:12px;color:var(--mute)}.lrst b{display:block;font-size:17px;color:var(--ink);margin-top:2px}.lrst small{display:block;margin-top:2px}
+.lrtl{list-style:none;margin:12px 0 0;padding:0;font-size:13px;color:var(--mute)}.lrtl li{padding:4px 0 4px 16px;position:relative}.lrtl li:before{content:'';position:absolute;left:2px;top:11px;width:7px;height:7px;border-radius:50%;background:var(--green)}
+.lrnote{margin-top:10px;font-size:13px;white-space:pre-wrap;background:#FAF8F4;border-radius:10px;padding:10px 12px;color:var(--ink)}
+@media(max-width:700px){.lrst{grid-template-columns:repeat(2,minmax(0,1fr))}.lrn{padding:16px}}
 /* modal */
 .modal{position:fixed;inset:0;z-index:100;display:none;align-items:center;justify-content:center;padding:20px}
 .modal.on{display:flex}
@@ -378,7 +389,7 @@ tr.dup td{opacity:.62}
 <header class="top"><div class="wrap">
   <div class="brand"><div class="mark">F</div><div><h1>Fieldstone Farms <em>Buyer Desk</em></h1><div class="sub">Franklin, TN 37069 · Prepared for Jake &amp; Olivia</div></div></div>
   <div class="sp"></div>
-  <div class="src"><span class="dot"></span><span>Realtracs MLS data · as of Dec 11, 2026</span></div>
+  <div class="src"><span class="dot"></span><span id="srcAsOf">Realtracs MLS data · as of Dec 11, 2026</span></div>
   <span class="sync" id="syncPill"><i></i><span>Connecting…</span></span>
   <button class="btn howbtn" id="howBtn" title="How to use this dashboard" aria-label="How to use"><span class="q">?</span><span class="bl">How to use</span></button>
   <button class="btn" id="importBtn" title="Import MLS Export (CSV)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg><span class="bl">Import MLS CSV</span></button>
@@ -523,11 +534,23 @@ function poll(){clearTimeout(pollT);if(document.visibilityState==='hidden'){poll
   pull(false).catch(function(){pill('off')}).then(function(){pollT=setTimeout(poll,4000)})}
 function boot(){booted=true;var s=document.getElementById('ffmain');var x=document.createElement('script');x.textContent=s.textContent;document.body.appendChild(x)}
 window.FFS={get:get,set:set,room:room,pull:function(){return pull(false)},flush:push,status:function(){return state}};
+var MKT='https://vqlayhqsgfcmwznoljow.supabase.co/rest/v1/';
+(function(){var D=window.FF_DATA,L={};D.listings.forEach(function(x,i){L['L|'+x.addr.toLowerCase()]='L-'+i+'-'+x.addr.replace(/\W+/g,'')});D.comps.forEach(function(x,i){L['C|'+x.addr.toLowerCase()+'|'+x.soldDate]='C-'+i+'-'+x.addr.replace(/\W+/g,'')});window.FF_LEGACY=L;window.FF_HIST=[];D.live=false})();
+function getJ(path){var ctl=window.AbortController?new AbortController():null;var to=setTimeout(function(){if(ctl)ctl.abort()},8000);
+  return fetch(MKT+path,{headers:{'apikey':CFG.key},cache:'no-store',signal:ctl?ctl.signal:undefined}).then(function(r){clearTimeout(to);if(!r.ok)throw new Error('HTTP '+r.status);return r.json()})}
+function loadMarket(){var D=window.FF_DATA;
+  return Promise.all([getJ('ff_market_snapshot?id=eq.latest&select=*'),getJ('ff_listing_history?select=*').catch(function(){return []})]).then(function(a){
+    var row=a[0]&&a[0][0];if(!row||!row.active_listings||!row.active_listings.length)throw new Error('empty snapshot');
+    var ms=row.market_stats||{};D.listings=row.active_listings;D.comps=row.closed_comps||D.comps;
+    if(ms.market)D.market=ms.market;if(ms.costs&&ms.costs.rate30)D.costs=Object.assign({},D.costs,ms.costs);if(ms.landmarks&&ms.landmarks.length)D.landmarks=ms.landmarks;
+    D.asOf=ms.asOf||String(row.updated_at).slice(0,10);D.updatedAt=row.updated_at;D.live=true;window.FF_HIST=a[1]||[];
+  }).catch(function(e){console.warn('market snapshot unavailable, using embedded data',e&&e.message);D.live=false})}
 function start(){
-  if(!room){pill('local');boot();return}
+  var mk=loadMarket();
+  if(!room){pill('local');mk.then(boot);return}
   pill('saving');
-  pull(true).then(function(){boot();pill('ok')}).catch(function(){try{var b=JSON.parse(localStorage.getItem(BK)||'{}');for(var k in b)cache[k]=b[k]}catch(e){}pill('off');boot()})
-  .then(function(){pollT=setTimeout(poll,4000)});
+  var pr=pull(true).then(function(){return 'ok'}).catch(function(){try{var b=JSON.parse(localStorage.getItem(BK)||'{}');for(var k in b)cache[k]=b[k]}catch(e){}return 'off'});
+  Promise.all([pr,mk]).then(function(a){boot();pill(a[0])}).then(function(){pollT=setTimeout(poll,4000)});
   document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible')poll()});
   window.addEventListener('focus',function(){poll()});
   window.addEventListener('online',function(){push();poll()});
@@ -550,7 +573,7 @@ var initials = function(a){return a.split(' ').slice(1,3).map(function(w){return
 
 /* ---------- data prep ---------- */
 var imports = LS.get('imports',{listings:[],comps:[]});
-function prep(h,i,kind){ h.id = h.id || (kind+'-'+i+'-'+h.addr.replace(/\W+/g,'')); h.kind=kind; if(kind==='L'&&!h.listAgent&&AGENTS[h.addr]){h.listAgent=AGENTS[h.addr][0];h.listBroker=AGENTS[h.addr][1];h.agentSrc='Realtracs public listing page'} if(!h.ppsf&&h.price&&h.sqft)h.ppsf=Math.round(h.price/h.sqft); h.type = h.type || ((h.subtype||'').match(/town|condo|attached/i)?'Townhome':'Single-Family'); h.smallLot = h.acres!=null && h.acres<=0.16; h.cottage = h.smallLot; return h; }
+function prep(h,i,kind){ var LG=window.FF_LEGACY||{}; h.id = h.id || LG[kind==='L'?'L|'+h.addr.toLowerCase():'C|'+h.addr.toLowerCase()+'|'+h.soldDate] || (kind+'-x-'+h.addr.replace(/\W+/g,'')+(kind==='C'&&h.soldDate?'-'+h.soldDate.replace(/-/g,''):'')); h.kind=kind; if(kind==='L'&&!h.listAgent&&AGENTS[h.addr]){h.listAgent=AGENTS[h.addr][0];h.listBroker=AGENTS[h.addr][1];h.agentSrc='Realtracs public listing page'} if(!h.ppsf&&h.price&&h.sqft)h.ppsf=Math.round(h.price/h.sqft); h.type = h.type || ((h.subtype||'').match(/town|condo|attached/i)?'Townhome':'Single-Family'); h.smallLot = h.acres!=null && h.acres<=0.16; h.cottage = h.smallLot; return h; }
 var LIST, COMPS;
 function rebuild(){
   var ia=imports.listings.map(function(x){return x.addr.toLowerCase()}), ic=imports.comps.map(function(x){return x.addr.toLowerCase()+x.soldDate});
@@ -618,7 +641,7 @@ function kpis(){
   var adom=Math.round(LIST.reduce(function(s,h){return s+(h.dom||0)},0)/LIST.length);
   var best=LIST.filter(function(h){return !h.pending&&!h.noCall}).sort(function(a,b){return b.score-a.score})[0];
   $('#kpis').innerHTML=
-   kp('Active listings',LIST.filter(function(h){return h.status==='Active'}).length,LIST.length+' incl. pending \u00B7 1.7 mo inventory')+
+   kp('Active listings',LIST.filter(function(h){return h.status==='Active'}).length,LIST.length+' incl. pending \u00B7 '+(D.market.monthsInventory||1.7)+' mo inventory')+
    kp('Median $/sq ft',fmt$(med),'From '+P.length+' closed comps'+(dupN?' ('+dupN+' duplicate excluded)':''))+
    kp('Avg days on market',adom,'Active \u00B7 sold homes avg '+D.market.avgDaysToSell)+
    kp('Median sale-to-list',stl.toFixed(1)+'%','vs final list \u00B7 12-mo avg '+D.market.saleToList12mo+'%')+
@@ -628,8 +651,8 @@ function kpis(){
 function kp(k,v,s){return '<div class="kpi"><div class="k">'+k+'</div><div class="v num">'+v+'</div><div class="s">'+s+'</div></div>'}
 
 /* ---------- listings ---------- */
-function filtersList(){var f=[['all','All'],['good','Good deals'],['cut','Price cuts']];if(LIST.some(function(h){return h.concessions}))f.push(['credit','Seller credits']);f.push(['sf','Single-family'],['cottage','Small lot (\u22640.16 ac)']);if(LIST.some(function(h){return h.type==='Townhome'}))f.push(['town','Townhome']);return f}
-function passF(h,f){return f==='all'||(f==='good'&&h.good)||(f==='cut'&&h.totalCut>0)||(f==='credit'&&h.concessions>0)||(f==='sf'&&h.type==='Single-Family')||(f==='cottage'&&h.smallLot)||(f==='town'&&h.type==='Townhome')}
+function filtersList(){var f=[['all','All'],['good','Good deals'],['cut','Price cuts'],['u750','Under $750K']];if(LIST.some(function(h){return h.concessions}))f.push(['credit','Seller credits']);f.push(['sf','Single-family'],['cottage','Small lot (\u22640.16 ac)']);if(LIST.some(function(h){return h.type==='Townhome'}))f.push(['town','Townhome']);return f}
+function passF(h,f){return f==='all'||(f==='u750'&&h.price<750000)||(f==='good'&&h.good)||(f==='cut'&&h.totalCut>0)||(f==='credit'&&h.concessions>0)||(f==='sf'&&h.type==='Single-Family')||(f==='cottage'&&h.smallLot)||(f==='town'&&h.type==='Townhome')}
 function pills(){ $('#pills').innerHTML=filtersList().map(function(f){var n=LIST.filter(function(h){return passF(h,f[0])}).length;return '<button class="pill'+(S.filter===f[0]?' on':'')+'" data-f="'+f[0]+'">'+f[1]+'<span class="n num">'+n+'</span></button>'}).join(''); $$('#pills .pill').forEach(function(b){b.onclick=function(){S.filter=b.dataset.f;renderListings()}}); }
 var short=LS.get('short',null), cmp=LS.get('cmp',null), notes=LS.get('notes',{});
 function heartSvg(){return '<svg viewBox="0 0 24 24"><path d="M12 21s-7-4.4-9.3-9C1.2 8.6 3.4 5 7 5c2 0 3.4 1.1 5 3 1.6-1.9 3-3 5-3 3.6 0 5.8 3.6 4.3 7-2.3 4.6-9.3 9-9.3 9z"/></svg>'}
@@ -661,7 +684,9 @@ function renderListings(){
 
 /* ---------- drawer ---------- */
 var current=null, offerPct=0.97;
-function findH(id){return LIST.concat(COMPS).filter(function(h){return h.id===id})[0]}
+function akey(a){return String(a||'').replace(/\W+/g,'').toLowerCase()}
+function idKey(id){return akey(String(id||'').replace(/^(imp-[lc]-|[LC]-(\d+|x)-)/,'').replace(/-\d{8}$/,''))}
+function findH(id){var all=LIST.concat(COMPS),h=all.filter(function(x){return x.id===id})[0];if(h)return h;var k=idKey(id);return LIST.filter(function(x){return akey(x.addr)===k})[0]||COMPS.filter(function(x){return akey(x.addr)===k&&!x.dup}).sort(function(a,b){return (b.soldDate||'')>(a.soldDate||'')?1:-1})[0]}
 function openDrawer(id){ var h=findH(id); if(!h)return; current=h; offerPct=h.kind==='L'?0.97:1; renderDrawer(); $('#drawer').classList.add('on'); $('#scrim').classList.add('on'); $('#drawer').setAttribute('aria-hidden','false'); $('.db').scrollTop=0; }
 function closeDrawer(){ $('#drawer').classList.remove('on'); $('#scrim').classList.remove('on'); $('#drawer').setAttribute('aria-hidden','true'); current=null; }
 function brkRows(c){var r=[['c-pi','Principal &amp; interest',c.pi,'']];if(c.pmi)r.push(['c-pmi','PMI (0.50% of loan / yr)',c.pmi,'<span class="est">EST.</span>']);r.push(['c-tax','Property tax',c.tax,'<span class="est">EST.</span>'],['c-hoa','HOA dues',c.hoa,srcTag(c.hoaSrc)],['c-ins','Homeowners insurance',c.ins,'<span class="est">EST.</span>']);return r.map(function(x){return '<div class="r"><i class="'+x[0]+'"></i><span>'+x[1]+x[3]+'</span><b class="num">'+fmt$(x[2])+'</b></div>'}).join('')}
@@ -763,7 +788,7 @@ function insights(){
   var best=LIST.filter(function(h){return !h.pending&&!h.noCall}).sort(function(a,b){return b.score-a.score}).slice(0,3);
   var cuts=LIST.filter(function(h){return h.totalCut>0}), nc=LIST.filter(function(h){return h.noCall});
   $('#insights').innerHTML='<ul style="margin:0;padding-left:18px;display:grid;gap:8px">'+
-   '<li><b>Seller\u2019s market, but not a frenzy.</b> 1.7 months of inventory and homes sell in ~'+D.market.avgDaysToSell+' days, yet the 12-month average is <b class="num">'+D.market.saleToList12mo+'%</b> of list and 59% of sales closed below asking. <i>Sale-to-list is measured against the final list price, so earlier cuts (620 Crofton Park, 609 Black Horse) are hidden; buyer leverage is often higher than it looks.</i></li>'+
+   '<li><b>Seller\u2019s market, but not a frenzy.</b> '+(D.market.monthsInventory||1.7)+' months of inventory and homes sell in ~'+D.market.avgDaysToSell+' days, yet the 12-month average is <b class="num">'+D.market.saleToList12mo+'%</b> of list and 59% of sales closed below asking. <i>Sale-to-list is measured against the final list price, so earlier cuts (620 Crofton Park, 609 Black Horse) are hidden; buyer leverage is often higher than it looks.</i></li>'+
    '<li><b>'+cuts.length+' of '+LIST.length+' listings have cut price</b> ('+cuts.map(function(h){return esc(h.addr)}).join(', ')+'). These are the best negotiating targets.</li>'+
    '<li><b>Smaller homes carry a premium per foot.</b> Small homes under 1,500 sq ft have closed above $400/sq ft, while 3,000+ sq ft homes often close near $250\u2013$320. That\u2019s why each value call compares a home only with closed sales within \u00B125% of its size.</li>'+
    '<li><b>Top value picks (comp band):</b> '+(best.length?best.map(function(h){return '<a href="#" data-open="'+h.id+'">'+esc(h.addr)+'</a> ('+h.score+')'}).join(' \u00B7 '):'N/A')+'.</li>'+
@@ -876,7 +901,7 @@ function renderSaved(){
   var totFix=homes.reduce(function(s,h){return s+(nOf(h.id).fix||0)},0);
   var F=[['all','All saved'],['must','Must see'],['maybe','Maybe'],['pass','Pass']];
   var avail=LIST.filter(function(h){return short.indexOf(h.id)<0&&!h.pending});
-  var html='<div class="hero" style="margin-top:22px"><div><h2 style="font-size:30px">Saved homes, <em>Jake &amp; Olivia.</em></h2><p>Your shortlist, priced live from the financing bar above. Vote, add a fix-up budget and keep tour and inspection notes. Everything saves in this browser.</p></div></div>'+
+  var html='<div class="hero" style="margin-top:22px"><div><h2 style="font-size:30px">Saved homes, <em>Jake &amp; Olivia.</em></h2><p>Your shortlist, priced live from the financing bar above. Vote, add a fix-up budget and keep tour and inspection notes. '+(window.FFS&&FFS.room?'Everything syncs between Jake &amp; Olivia.':'Everything saves in this browser.')+'</p></div></div>'+
    '<div class="toolbar"><div class="pills">'+F.map(function(f){return '<button class="pill'+(savedFilter===f[0]?' on':'')+'" data-sf="'+f[0]+'">'+f[1]+'<span class="n num">'+cnt[f[0]]+'</span></button>'}).join('')+'</div><div class="sp"></div><span class="resnote num">'+homes.length+' saved \u00B7 fix-ups '+fmt$(totFix)+'</span>'+
    '<select class="sort" id="addSaved"><option value="">+ Add a home to saved\u2026</option>'+avail.map(function(h){return '<option value="'+h.id+'">'+esc(h.addr)+' \u00B7 '+fmtK(h.price)+'</option>'}).join('')+'</select></div>';
   if(!shown.length){html+='<div class="empty"><div style="font-family:var(--serif);font-size:22px;color:var(--ink)">'+(homes.length?'No homes marked \u201C'+F.filter(function(f){return f[0]===savedFilter})[0][1]+'\u201D yet':'Nothing saved yet')+'</div><p>Tap the heart on any listing, or use \u201CAdd a home\u201D above.</p></div>';}
@@ -890,7 +915,7 @@ function renderSaved(){
      '<div class="svnote"><div class="svl">Fix-up budget</div><div class="fix" style="width:160px"><span>+$</span><input data-sfix="'+h.id+'" inputmode="numeric" value="'+(fx?fx.toLocaleString():'')+'" placeholder="0"></div>'+
      '<div class="svl" style="margin-top:10px">Tour &amp; inspection notes</div><textarea class="note" data-snote="'+h.id+'" style="min-height:104px">'+esc(n.note)+'</textarea>'+
      '<div class="svact"><button class="btn" data-open="'+h.id+'">Open details &amp; offer</button><button class="btn'+(cmp.indexOf(h.id)>-1?' primary':'')+'" data-cmp="'+h.id+'">'+(cmp.indexOf(h.id)>-1?'\u2713 In compare':'+ Compare')+'</button><button class="btn ghost" data-heart="'+h.id+'" style="color:var(--mute)">Remove</button></div></div></article>';
-  }).join('')+'</div><div class="saved" style="margin-top:12px">\u25CF Saved locally in this browser</div>';
+  }).join('')+'</div><div class="saved" style="margin-top:12px">\u25CF '+(window.FFS&&FFS.room?'Synced with Jake &amp; Olivia':'Saved locally in this browser')+'</div>'+learnLog();
   $('#savedBody').innerHTML=html;
   $$('[data-sf]').forEach(function(b){b.onclick=function(){savedFilter=b.dataset.sf;renderSaved()}});
   var as=$('#addSaved'); if(as)as.onchange=function(){if(this.value){short.push(this.value);LS.set('short',short);renderAll(true);toast('Added to saved')}};
@@ -900,6 +925,35 @@ function renderSaved(){
   $$('[data-snote]').forEach(function(t){t.oninput=function(){nOf(t.dataset.snote).note=t.value;LS.set('notes',notes)}});
 }
 
+
+/* ---------- Liked Homes That Sold (learning log) ---------- */
+function likedMap(){var m={};function add(id,w){var k=idKey(id);if(!k)return;(m[k]=m[k]||[]);if(m[k].indexOf(w)<0)m[k].push(w)}
+  (short||[]).forEach(function(id){add(id,'\u2665 Favorite')});
+  Object.keys(notes).forEach(function(id){var n=notes[id]||{};if(n.rating==='must')add(id,'Must See');if(n.jake==='up')add(id,'Jake \uD83D\uDC4D');if(n.olivia==='up')add(id,'Olivia \uD83D\uDC4D')});return m}
+function noteFor(k){for(var id in notes){if(idKey(id)===k&&notes[id]&&notes[id].note&&notes[id].note.indexOf('STARTER PROMPTS')!==0)return notes[id].note}return ''}
+function soldLiked(){var m=likedMap(),out=[];Object.keys(m).forEach(function(k){
+  if(LIST.some(function(h){return akey(h.addr)===k}))return;
+  var c=COMPS.filter(function(x){return akey(x.addr)===k&&!x.dup}).sort(function(a,b){return (b.soldDate||'')>(a.soldDate||'')?1:-1})[0];
+  var hr=(window.FF_HIST||[]).filter(function(r){return r.address_key===k})[0];
+  if(!c&&!(hr&&hr.status==='Sold'))return;
+  if(!c)c={addr:hr.address,price:hr.sold_price,listPrice:hr.current_list_price,soldDate:hr.sold_date,dom:hr.days_on_market,id:'C-x-'+k};
+  var ev=(hr&&hr.price_history)||[],cuts=ev.filter(function(e){return e.event==='price_cut'});
+  var orig=(hr&&hr.original_list_price)||c.olp||c.listPrice,fl=c.listPrice||orig,sp=c.price,tot=orig&&fl&&orig>fl?orig-fl:0;
+  out.push({k:k,c:c,why:m[k],ev:ev,cuts:cuts,n:cuts.length||(tot?1:0),tot:tot,orig:orig,fl:fl,sp:sp,
+    offO:orig&&sp?(orig-sp)/orig*100:null,offF:fl&&sp?(fl-sp)/fl*100:null,note:noteFor(k)})});
+  return out.sort(function(a,b){return (b.c.soldDate||'')>(a.c.soldDate||'')?1:-1})}
+function pctTxt(v){return v==null?'N/A':(v>=0?v.toFixed(1)+'% below':(-v).toFixed(1)+'% above')}
+function learnLog(){var L=soldLiked();
+  var html='<section class="lrn" id="learnLog"><h3>Liked Homes That Sold <span>(1\u20132 Year Learning Log)</span></h3><p>Every home you favorite, mark Must See, or vote \uD83D\uDC4D on is tracked through closing, so you learn how Fieldstone Farms homes you like actually trade. Market data '+(D.live?'auto-updates weekly (last update '+fmtD(D.asOf)+').':'is showing the saved snapshot (live data unavailable right now).')+'</p>';
+  if(!L.length)return html+'<div class="lrnempty"><b>No liked homes have sold yet.</b><br>As homes you favorite or vote \uD83D\uDC4D on sell over the next 1\u20132 years, their full timeline (original ask, every price cut, final sold price, and days on market) will automatically appear here \u2014 and you\u2019ll get notified.</div></section>';
+  return html+L.map(function(x){var c=x.c;
+    var tl=x.ev.length?x.ev.map(function(e){var lab={listed:'Listed',price_cut:'Price cut',price_increase:'Price increase',pending:'Went under contract',back_on_market:'Back on market',sold:'Sold',off_market:'Off market'}[e.event]||e.event;
+      return '<li><b style="color:var(--ink)">'+lab+'</b> \u00B7 '+(e.date?fmtD(e.date):'date not public')+(e.price?' \u00B7 '+fmt$(e.price):'')+(e.change?' ('+(e.change<0?'\u2212':'+')+fmt$(Math.abs(e.change))+')':'')+'</li>'}).join(''):
+      '<li><b style="color:var(--ink)">Listed</b> \u00B7 '+fmt$(x.orig)+'</li><li><b style="color:var(--ink)">Sold</b> \u00B7 '+fmtD(c.soldDate)+' \u00B7 '+fmt$(x.sp)+'</li>';
+    return '<article class="lrcard" data-lr="'+x.k+'"><div class="lrhd"><div><span class="addr" data-open="'+(c.id||'')+'">'+esc(c.addr)+'</span> <span style="color:var(--mute);font-size:13px">\u00B7 sold '+fmtD(c.soldDate)+'</span></div><div class="lrwhy">'+x.why.map(function(w){return '<span>'+esc(w)+'</span>'}).join('')+'</div></div>'+
+      '<div class="lrst num"><div>Original ask<b>'+fmt$(x.orig)+'</b></div><div>Price adjustments<b>'+x.n+(x.tot?' \u00B7 \u2212'+fmt$(x.tot):'')+'</b><small>final ask '+fmt$(x.fl)+'</small></div><div>Final sold price<b>'+fmt$(x.sp)+'</b><small>'+pctTxt(x.offO)+' original \u00B7 '+pctTxt(x.offF)+' final ask</small></div><div>Days on market<b>'+(c.dom!=null?c.dom:'N/A')+'</b><small>'+(c.sqft?fmt$(x.sp/c.sqft)+'/sq ft':'')+'</small></div></div>'+
+      '<ul class="lrtl">'+tl+'</ul>'+(x.note?'<div class="lrnote"><div class="svl">Your tour notes</div>'+esc(x.note)+'</div>':'')+'</article>'}).join('')+'</section>'}
+window.FF_LEARN=soldLiked;
 /* ---------- Agents ---------- */
 var agentBy='agent';
 function bgroup(b){return /compass/i.test(b||'')?'Compass':(b||'')}
@@ -954,7 +1008,7 @@ function toggle(arr,id,max){var i=arr.indexOf(id);if(i>-1)arr.splice(i,1);else{i
 var view='listings';
 function setView(v){view=v;$$('#tabs button').forEach(function(b){b.classList.toggle('on',b.dataset.v===v)});$$('section.view').forEach(function(s){s.classList.toggle('on',s.id==='v-'+v)});
   if(v==='trends'){ if(!chartsBuilt)buildCharts(); insights(); setTimeout(function(){if(!map)buildMap();else map.invalidateSize()},50);} if(v==='compare')renderCompare(); if(v==='sales')renderSales(); if(v==='saved')renderSaved(); if(v==='agents')renderAgents(); }
-function renderAll(light){ finUI(); kpis(); renderListings(); $('#tc1').textContent=LIST.length; $('#tc2').textContent=COMPS.length; $('#shortCt').textContent=short.length; $('#tc4').textContent=cmp.length;
+function renderAll(light){ var sa=$('#srcAsOf'); if(sa) sa.textContent='Realtracs MLS data \u00B7 updated '+fmtD(D.asOf)+(D.live?' \u00B7 auto-updates weekly':' \u00B7 saved snapshot'); finUI(); kpis(); renderListings(); $('#tc1').textContent=LIST.length; $('#tc2').textContent=COMPS.length; $('#shortCt').textContent=short.length; $('#tc4').textContent=cmp.length;
   $('#tcS').textContent=short.length; if(view==='saved')renderSaved(); if(view==='agents')renderAgents(); if(view==='compare')renderCompare(); if(view==='sales')renderSales(); if(view==='trends'){insights(); if(!light){buildCharts(); if(map){map.remove();map=null} buildMap();}}
   if(current){ if(current.kind==='L'){var keep=offerPct;renderDrawer();offerPct=keep;renderOffer()} else renderDrawer(); } }
 document.addEventListener('click',function(e){
@@ -970,7 +1024,7 @@ $('#finEdit').onclick=function(){var f=$('.fin'),o=f.classList.toggle('open');th
 $('#sort').onchange=function(){S.sort=this.value;renderListings()};
 $('#q').oninput=function(){S.q=this.value;renderSales()};
 $$('#salesT th[data-k]').forEach(function(th){th.onclick=function(){var k=th.dataset.k;S.salesSort={k:k,d:S.salesSort.k===k?-S.salesSort.d:(k==='addr'?1:-1)};renderSales()}});
-$('#foot').innerHTML='<b>Sources.</b> Listings &amp; closed sales: Realtracs MLS via PARKS|Compass (larsonjamesrealestate.com) Fieldstone Farms market report and listing pages, retrieved Dec 11, 2026; 12-month stats (69 sales, 98.4% sale-to-list, 50 days) from the same report. Per-home HOA, MLS #, baths, original list price, section names, seller credit and the seller\u2019s current tax bill: public Realtracs listing pages (hodgesandfoosheerealty.com), retrieved Dec 12, 2026; HOA marked <b>MLS</b> is verified, <b>Est.</b> falls back to the $105/mo master dues. Tax estimate: Williamson County 2026 rates, Franklin not in FSSD, $1.566/$100 \u00D7 25% assessment on the purchase price; real bills follow the county appraisal. PMI: Est. 0.50% of the loan per year below 20% down. Rate: Freddie Mac PMMS 30-yr '+C.rate30+'% / 15-yr '+C.rate15+'% (Dec 10, 2026). Insurance: Est. ~0.48% of price per year. Value call: median $/sq ft of closed comps within \u00B125% of the home\u2019s size; at least 3 such comps are required, or no call is made. The duplicate Aug 2024 Glastonbury Dr record is excluded. Sale-to-list is measured against the final list price. This is a screening aid, not an appraisal. Listing agents: public Realtracs listing pages, Dec 11, 2026. "Small lot" means 0.16 acres or less.';
+$('#foot').innerHTML='<b>Sources.</b> Listings &amp; closed sales: Realtracs MLS via PARKS|Compass (larsonjamesrealestate.com) Fieldstone Farms market report and listing pages, '+(D.live?'auto-refreshed weekly, last updated '+fmtD(D.asOf):'snapshot retrieved Dec 11, 2026')+'; 12-month stats ('+D.market.sold12mo+' sales, '+D.market.saleToList12mo+'% sale-to-list, '+D.market.avgDaysToSell+' days) from the same report. Per-home HOA, MLS #, baths, original list price, section names, seller credit and the seller\u2019s current tax bill: public Realtracs listing pages (hodgesandfoosheerealty.com), retrieved Dec 12, 2026; HOA marked <b>MLS</b> is verified, <b>Est.</b> falls back to the $105/mo master dues. Tax estimate: Williamson County 2026 rates, Franklin not in FSSD, $1.566/$100 \u00D7 25% assessment on the purchase price; real bills follow the county appraisal. PMI: Est. 0.50% of the loan per year below 20% down. Rate: Freddie Mac PMMS 30-yr '+C.rate30+'% / 15-yr '+C.rate15+'% (Dec 10, 2026). Insurance: Est. ~0.48% of price per year. Value call: median $/sq ft of closed comps within \u00B125% of the home\u2019s size; at least 3 such comps are required, or no call is made. The duplicate Aug 2024 Glastonbury Dr record is excluded. Sale-to-list is measured against the final list price. This is a screening aid, not an appraisal. Listing agents: public Realtracs listing pages, Dec 11, 2026. "Small lot" means 0.16 acres or less.';
 
 /* ---------- init ---------- */
 rebuild();
@@ -996,7 +1050,7 @@ window.FF={open:openDrawer,setView:setView,state:S,openModal:openModal,setOffer:
     <div class="hwstep"><div class="hwn">1</div><div><h4>Dial in your monthly budget</h4><p>Adjust down payment (default 20%), interest rate, 15/30-yr term, or max monthly budget at the top (tap <b>Edit</b> on a phone). Monthly costs update live across every home, including Franklin + Williamson County property taxes, HOA, estimated insurance, and PMI under 20% down.</p></div></div>
     <div class="hwstep"><div class="hwn">2</div><div><h4>Spot real deals &amp; test offers</h4><p>Deal Score compares a home’s $/sq ft only against at least 3 size-matched Fieldstone Farms sales (±25% sq ft). Outliers show “No value call.” Click any home or past sale to check matched comps, edit its HOA, and slide <b>“What if I offer $X?”</b> (seller credits subtract from cash to close).</p></div></div>
     <div class="hwstep"><div class="hwn">3</div><div><h4>Vote, compare &amp; take tour notes together</h4><p>Heart favorites, mark <b>Must See / Maybe / Pass</b>, cast separate <b>Jake &amp; Olivia votes</b>, add tour notes, and enter <b>fix-up budgets</b> in <b>Saved &amp; Notes</b> or <b>Compare</b>. Bookmark this private link on both phones. Changes sync automatically every few seconds.</p></div></div>
-    <div class="hwstep"><div class="hwn">4</div><div><h4>Track agents &amp; keep listings fresh</h4><p>Use <b>Agents</b> to score realtors you interview. Click <b>Import MLS CSV</b> anytime to drop in a fresh Redfin or RealTracs CSV export and update the shared workspace for both of you.</p></div></div>
+    <div class="hwstep"><div class="hwn">4</div><div><h4>Auto-updates &amp; your 1–2 year learning log</h4><p>Listings, price cuts and closed sales <b>refresh automatically every week</b> (see the date at the top), with no reload or re-download needed. Every home you favorite, mark Must See, or vote &#128077; on is tracked through closing: when it sells, <b>Saved &amp; Notes → Liked Homes That Sold</b> shows its original ask, every price cut, final sold price and days on market, and you’ll get notified. Use <b>Agents</b> to score realtors you interview, and <b>Import MLS CSV</b> anytime for an extra Redfin or RealTracs export.</p></div></div>
     <div class="hwtip"><b>Quick tip:</b> Bookmark this exact link (<code>?room=...</code>) on your phone home screen. Anyone without the link can’t see your notes or votes.</div>
   </div>
   <div class="hwft"><button class="btn primary hwgo" data-hwclose>Got it, start browsing</button></div>
